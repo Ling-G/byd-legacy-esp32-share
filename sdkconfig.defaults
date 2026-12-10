@@ -1,0 +1,37 @@
+# BYD 老钥匙（legacy）在 ESP32 上的关键配置
+# idf.py set-target esp32c3 之后这些覆盖默认值
+
+# 只跑 BLE，不碰经典蓝牙（车机是老钥匙协议 + BLE 1M legacy 广播）
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=y
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=n
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+
+# ★ 关键：关掉扩展广播。车机发的是 1M legacy 广播（31B），
+#   开着 EXT_ADV 时控制器会走扩展扫描流程，部分车机的 legacy 包会一条都收不到。
+CONFIG_BT_NIMBLE_EXT_ADV=n
+
+# 不做配对/绑定：老钥匙的认证在应用层（uid11 + pwd14），空口不需要 SMP
+CONFIG_BT_NIMBLE_SECURITY_ENABLE=y
+CONFIG_BT_NIMBLE_SM_LEGACY=y
+CONFIG_BT_NIMBLE_SM_SC=y
+
+CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=247
+CONFIG_BT_NIMBLE_NVS_PERSIST=n
+
+CONFIG_BT_NIMBLE_LOG_LEVEL_INFO=y
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# 板载 WebUI：httpd 的默认请求头上限 512 字节不够手机浏览器用（含微信内置）
+# （Chrome / 微信内置浏览器 UA + sec-ch-ua 一串就超），会回 400
+# "Header fields are too long"，所以放到 2048。
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=4096
+CONFIG_HTTPD_MAX_URI_LEN=1024
+
+# 4MB flash，app 分区 3MB（WebUI + WiFi + BLE 一起编过 1MB，见 partitions.csv）
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="4MB"
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"

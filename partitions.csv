@@ -1,0 +1,7 @@
+# BYD legacy key, 4MB flash (ASCII only: IDF parttool reads csv with the locale codec)
+#   app 1.25MB  +  bydtab 2.06MB (g2 -> frame lookup table written by the app)
+# Name,     Type, SubType, Offset,   Size
+nvs,        data, nvs,     0x9000,   0x6000
+phy_init,   data, phy,     0xf000,   0x1000
+factory,    app,  factory, 0x10000,  0x140000
+bydtab,     data, 0x40,    0x150000, 0x210000
