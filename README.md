@@ -170,7 +170,7 @@ byd-legacy-esp32/
 也就是说：**纯 ESP32 固件，握手能过、车况能查，但用明文帧按锁车键，车不会动。** 三条现实路线：
 
 **路线 1（推荐，工程量最大但一次到位）：把那个函数逆出来**
-样本就在仓库里：`app/src/main/jniLibs/arm64-v8a/libJniBtLib.so`（680160 B，md5 `<已脱敏>`）。
+样本就在仓库里：`app/src/main/jniLibs/arm64-v8a/libJniBtLib.so`（680160 B，md5 `4557131f60c59ca2ca901f3111279e1e`）。
 注意这份 so 被处理过：`.dynsym` 已剥（`dynamic` 只剩 NEEDED/SONAME）、也没 RELA，
 所以别指望 `nm`/`readelf` 出符号，得按字符串定位：
 
@@ -378,7 +378,7 @@ return g2;
 实机日志对照（capture/2026-12-09/diag.txt:1154）：
 
 ```
-· KA 应答 g2=17178 verify=XXXXXXXX len=16
+· KA 应答 g2=17178 verify=84457640 len=16
 ```
 
 → 17178 = 0x431A，说明车机回的 16B payload 是**明文**（不是用 g2 自己加密的，
@@ -461,8 +461,8 @@ I (373) byd: crypto selftest PASS（uid/pwd/ctrl 全向量一致）
 
 | 项 | 值 |
 |---|---|
-| SSID | `BYD-KEY-XXXX`（XXXX = AP MAC 后 2 字节，本次板子是 `BYD-KEY-0000`） |
-| 密码 | `CHANGE_ME_1234` |
+| SSID | `BYD-KEY-XXXX`（XXXX = AP MAC 后 2 字节，本次板子是 `BYD-KEY-A555`） |
+| 密码 | `bydkey1234` |
 | 地址 | `http://192.168.4.1/`（Android/iOS 会自动弹强制门户，直接进控制台） |
 
 ### 用法
@@ -497,7 +497,7 @@ GET  /*                其余路径 → 302 首页（强制门户用）
 
 ```
 I (625) webui: AP 已启动
-W (635) webui: WiFi 热点已开：SSID=BYD-KEY-0000 密码=CHANGE_ME_1234 → http://192.168.4.1/
+W (635) webui: WiFi 热点已开：SSID=BYD-KEY-A555 密码=bydkey1234 → http://192.168.4.1/
 I (645) webui: httpd 就绪：8 条路由
 I (5895) webui: 自测 GET /api/status → 227 字节: {"state":1,"stateName":"SCAN",...}
 I (5925) webui: 自测 GET /api/log → 1892 字节: {...}
@@ -524,7 +524,7 @@ C3 只有一根 2.4G 天线，BLE 和 WiFi 是硬抢空口：
 | 宏 | 默认 | 作用 |
 |---|---|---|
 | `WEBUI_SSID_PREFIX` | `BYD-KEY` | 热点名前缀 |
-| `WEBUI_PASS` | `CHANGE_ME_1234` | 热点密码（至少 8 位） |
+| `WEBUI_PASS` | `bydkey1234` | 热点密码（至少 8 位） |
 | `WEBUI_SELFTEST` | 1 | 启动后自测一遍并把结果打串口；确认没问题可置 0 |
 
 ⚠ 凭据/g2 都只在 RAM，断电就回到 `frame_profile.h` 里的编译期默认值。
@@ -562,11 +562,11 @@ adb logcat -d -s BYDORACLE:V
 
 | 项 | 值 |
 |---|---|
-| `ble_watch_pwd`（pwd14） | `0123456789ABCDEF0123456789AB` |
-| `ble_watch_phone`（uid11） | `13800138000` |
-| 车机真身 MAC | `AA:BB:CC:DD:EE:FF` |
+| `ble_watch_pwd`（pwd14） | `18A363CA8CB15D5708C348656673` |
+| `ble_watch_phone`（uid11） | `13586340306` |
+| 车机真身 MAC | `F0:5E:CD:43:71:51` |
 | 车代际 / 家族 | `3` / `legacy`（老钥匙） |
-| VIN | `LGXC00C00N0000000`（宋PLUS DM-i） |
+| VIN | `LGXC74C41N0012196`（宋PLUS DM-i） |
 
 ⚠ 这等于实体钥匙，别外传。
 
@@ -575,8 +575,8 @@ adb logcat -d -s BYDORACLE:V
 拿真凭据 + `g2=17178` 算出来的口令帧，和真机 `diag.txt` 里抓到的不一样：
 
 ```
-我们算 5bb533333333333333333333333333333333f5fa
-真机   5bb544444444444444444444444444444444f5fa   ✗
+我们算 5bb5508b2d5d1a0f40af5d4f0ae0825ddaaaf5fa
+真机   5bb5a2af1247f7bff5cba0cbcee2d0cd0e9af5fa   ✗
 ```
 
 ⇒ native 的 `createKaFrame` 除了 g2 还掺了会话随机量，KA 之后种子的**前 12 字节**
@@ -602,14 +602,14 @@ adb logcat -d -s BYDORACLE:V
 导出的 WebUI 日志（`Download/DLManager/byd-log.txt`）关键段：
 
 ```
-命中 AA:BB:CC:DD:EE:FF rssi=-71 adv=31B ...        ← 真身匹配成功
+命中 F0:5E:CD:43:71:51 rssi=-71 adv=31B ...        ← 真身匹配成功
 连接中 rc=0
 BYD 服务 handle 26..65535
 SEND val=28 props=0x0c / RECV val=31 props=0x10 / CCCD handle=32
->> 版本帧 5aa5d1XX... rc=0
+>> 版本帧 5aa5d1014aec... rc=0
 << 车机 type=22 01 → 版本应答 ver=1                 ← 版本帧有效
->> KA帧   5aa5d0XX... rc=0
-<< 车机 type=20 00 00 14 → KA 应答 g2=5349 verify=XXXXXXXX
+>> KA帧   5aa5d058a3a7... rc=0
+<< 车机 type=20 00 00 14 → KA 应答 g2=5349 verify=0508B8A8
 E 口令帧后没有 0x21 鉴权应答
 ```
 
@@ -716,10 +716,10 @@ partitions.csv:
 用 `wrap_block()` 补 `5B B5 … F5 FA` 直接发。串口自检（对 g2=5349）：
 
 ```
-I bydtab: 查表就绪：分区 bydtab @0x150000 大小 2162688，KA=5aa5d0XX…
-I byd:    用表里的凭据 uid=13800138000 pwd=…6673
-I byd:    表自检 g2=5349 uid=5bb566666666666666666666666666666666f5fa
-                        pwd=5bb50000000000000000000000000000000000f5fa
+I bydtab: 查表就绪：分区 bydtab @0x150000 大小 2162688，KA=5aa5d03b…
+I byd:    用表里的凭据 uid=13586340306 pwd=…6673
+I byd:    表自检 g2=5349 uid=5bb575f49670d586aeca9978918847981a36f5fa
+                        pwd=5bb57d1406199bcd1b1879665c372f1886f3f5fa
 ```
 
 与 `bydtab.bin` 里 g2=5349 的记录完全一致 ⇒ 查表链路正确。
@@ -747,7 +747,7 @@ seed(16B) = [ w0(g2), W1, W2, A3(g2) ]
 - **w0(g2)**：非线性，只能存表（65536 × 4B = 256KB）。
 
 **离线铁证**：用 `/tmp/bydseed.bin` 复现真车那条口令块
-`g2=24373 → seed XXXXXXXX 11111111 22222222 XXXXXXXX → 块 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD`
+`g2=24373 → seed 2c1a84cc e6dda1e8 91061b25 4797492a → 块 f8eb9cda98cdc710adb38cbd1e5cce47`
 与车上日志**逐字节一致**。
 
 ### 21.2 怎么挖出来的
@@ -789,7 +789,7 @@ I (161526) 控车回执 cmd=1a result=01 → 成功     后备箱
 ### 21.5 遗留：车况查询（0xE7）
 
 真帧由 `BtJniUtils.createVehicleStatusInquiryFrame(byte)` 生成，20B 且**是加密的**
-（`5bb5 XXXXXXXX…f5fa`，op 不同密文不同）。
+（`5bb5 939e5f6b…f5fa`，op 不同密文不同）。
 
 已经排除：
 - 不是 session seed（`seed(17178)` 代入解不出，回加密自检通过说明逆变换本身没错）；
@@ -819,8 +819,8 @@ val fr = BtJniUtils.createVehicleStatusInquiryFrame(op)     // 20B，加密
 2. **独立密钥**：用 session seed 解不出来；把 seed 的 4 个字做 24 种排列 × 大小端都不行；
    so 的 rw 段（40KB）和 rodata/text（640KB）逐 4 字节扫过，没有一把能解出 `E7 01` 的钥匙。
 3. **进程级自增计数器**：同一 g2 连续调用，密文分别是
-   `XXXXXXXX…` / `XXXXXXXX…` / `XXXXXXXX…`，**每次都变**；
-   只有「进程里第一次调用」固定为 `XXXXXXXX…`。
+   `00031815…` / `b7d79be0…` / `b83a6b4f…`，**每次都变**；
+   只有「进程里第一次调用」固定为 `00031815…`。
 
 ### 22.3 为什么查表也救不了
 
